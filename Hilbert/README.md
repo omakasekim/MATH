@@ -45,7 +45,7 @@ $$\langle x, y \rangle = \sum_{i=1}^\infty x_i y_i, \quad \|x\| = \sqrt{\langle 
 Zero third-party dependencies required. Compatible with Python 3.9+.
 
 ```bash
-git clone https://gitlab.com/jk9576/MATH.git
+git clone https://github.com/omakasekim/MATH.git
 cd MATH/Hilbert
 ```
 

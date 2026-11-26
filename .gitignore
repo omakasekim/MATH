@@ -23,3 +23,6 @@ wheels/
 htmlcov/
 *.pdf
 output/
+.venv/
+venv/
+uv.lock

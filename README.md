@@ -1,5 +1,9 @@
 # MATH: Unified Mathematical Foundations & Visual Computing Suite
 
+[![CI](https://github.com/omakasekim/MATH/actions/workflows/ci.yml/badge.svg)](https://github.com/omakasekim/MATH/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Korean Docs](https://img.shields.io/badge/docs-%ED%95%9C%EA%B5%AD%EC%96%B4-brightgreen.svg)](./README.ko.md)
+
 A unified monorepo bringing together the monumental works of mathematical giants—Euclid, Newton, Cantor, Hilbert, Einstein, and Heisenberg—alongside an advanced computational mathematical animation engine.
 
 Every sub-directory contains an interactive readable digital edition, rigorous formal proof engines, vector visualizations, unit test suites, and publication-ready PDF exports.
@@ -21,13 +25,21 @@ Every sub-directory contains an interactive readable digital edition, rigorous f
 ### Cloning the Repository
 
 ```bash
-git clone https://gitlab.com/jk9576/MATH.git
+git clone https://github.com/omakasekim/MATH.git
 cd MATH
 ```
 
 ### Running All Unit Test Suites
 
-Each mathematical proof module can be tested directly:
+Run the unified verification harness (syntax check, all 6 foundational proof suites with `-W error`, CLI subcommand & HTML export smoke tests):
+
+```bash
+python3 -W error scripts/verify_all.py
+# Or run everything including math-video-engine (83 pytest cases):
+make verify
+```
+
+Each mathematical proof module can also be tested individually:
 
 ```bash
 # Euclid
@@ -48,8 +60,8 @@ cd Einstein && python3 -W error -m unittest discover tests && cd ..
 # Heisenberg
 cd Heisenberg && python3 -W error -m unittest discover tests && cd ..
 
-# Math Video Engine
-cd math-video-engine && python3 -m unittest discover tests && cd ..
+# Math Video Engine (requires numpy, pillow, pytest)
+cd math-video-engine && python3 -m pip install -e ".[dev]" && pytest -W error && cd ..
 ```
 
 ### Launching Interactive Books Locally

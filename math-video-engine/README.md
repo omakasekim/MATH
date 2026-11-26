@@ -80,7 +80,7 @@ As part of the evaluation to determine whether all Veritasium videos can be prog
 ### Installing from Source
 
 ```bash
-git clone https://gitlab.com/jk9576/MATH.git
+git clone https://github.com/omakasekim/MATH.git
 cd MATH/math-video-engine
 pip install -e .
 ```

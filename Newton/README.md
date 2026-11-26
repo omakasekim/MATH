@@ -56,7 +56,7 @@ $$F(r) = \frac{\mu}{SP^2} = \frac{\mu}{r^2}$$
 Zero third-party dependencies required. Compatible with Python 3.9+.
 
 ```bash
-git clone https://gitlab.com/jk9576/MATH.git
+git clone https://github.com/omakasekim/MATH.git
 cd MATH/Newton
 ```
 
