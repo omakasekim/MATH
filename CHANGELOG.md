@@ -11,6 +11,7 @@ All notable changes to the `MATH` monorepo are documented in this file.
 - Korean documentation (`README.ko.md`).
 
 ### Fixed
+- Fixed Python 3.11 `SyntaxError` in `Hilbert/hilbert/book.py` caused by a backslash inside an f-string expression (PEP 701).
 - Replaced legacy GitLab clone URLs across the root and all 7 sub-package READMEs with the canonical GitHub repository URL (`https://github.com/omakasekim/MATH.git`).
 - Replaced the unused Rust/Docker CI workflow template with active Python verification jobs.
 - Ignored `.venv/`, `venv/`, and `uv.lock` in `.gitignore`.

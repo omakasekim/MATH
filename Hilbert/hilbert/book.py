@@ -170,7 +170,7 @@ class HilbertBookGenerator:
             </p>
             <ul style="padding-left: 1.5rem; margin-top: 0.75rem;">
                 <li style="margin-bottom: 0.5rem;"><strong>Cauchy-Schwarz Inequality:</strong> $$|\\langle x, y \\rangle| \\le \\|x\\| \\cdot \\|y\\|$$</li>
-                <li style="margin-bottom: 0.5rem;"><strong>Parallelogram Law:</strong> {r"$$\|x + y\|^2 + \|x - y\|^2 = 2(\|x\|^2 + \|y\|^2)$$"}</li>
+                <li style="margin-bottom: 0.5rem;"><strong>Parallelogram Law:</strong> $$\\|x + y\\|^2 + \\|x - y\\|^2 = 2(\\|x\\|^2 + \\|y\\|^2)$$</li>
                 <li style="margin-bottom: 0.5rem;"><strong>Gram-Schmidt Orthogonalization:</strong> Systematic projection algorithm generating orthonormal bases.</li>
             </ul>
         </section>
