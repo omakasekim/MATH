@@ -6,14 +6,19 @@ class SVGVisualizer:
     """
     Renders high-precision vector illustrations of Euclidean propositions
     styled in the classical Byrne chromatic aesthetic.
+
+    Figures are laid out on a fixed canvas, which is scaled as a whole to the requested size.
     """
-    def __init__(self, width: int = 500, height: int = 420):
+    FIGURE_WIDTH = 500
+    FIGURE_HEIGHT = 420
+
+    def __init__(self, width: int = FIGURE_WIDTH, height: int = FIGURE_HEIGHT):
         self.width = width
         self.height = height
 
     def render_figure(self, figure: GeometricFigure, active_step: Optional[int] = None) -> str:
         svg_parts = [
-            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.width} {self.height}" '
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.FIGURE_WIDTH} {self.FIGURE_HEIGHT}" '
             f'width="100%" height="{self.height}" class="euclid-svg">'
         ]
         # Background canvas styling

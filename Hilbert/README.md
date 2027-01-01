@@ -7,10 +7,10 @@ Interactive Axiomatic Geometry Suite, Hilbert Space Engine, and 23 Problems Expl
 David Hilbert was one of the most influential mathematicians of the late 19th and early 20th centuries. In 1899, Hilbert published *Grundlagen der Geometrie* (Foundations of Geometry), providing the first fully rigorous formal axiomatization of Euclidean geometry that eliminated all unstated intuitive assumptions and demonstrated the logical independence of geometric axioms. Hilbert subsequently pioneered functional analysis, introducing infinite-dimensional complete inner product spaces (Hilbert spaces $L^2$ and $\ell^2$) that laid the mathematical foundations for quantum mechanics.
 
 This repository provides an interactive mathematical suite implementing Hilbert's foundational contributions:
-1. Grundlagen der Geometrie (1899): Complete formalization of Hilbert's 5 Axiom Groups (Incidence, Order/Betweenness, Congruence, Parallels, Continuity).
-2. Projective & Synthetic Theorems: Verification of Pasch's Axiom and Desargues's Theorem.
-3. Hilbert Space Engine: Vector operations in inner product spaces, verification of the Cauchy-Schwarz inequality, Parallelogram Law, and Gram-Schmidt orthonormalization.
-4. The 23 Mathematical Problems (Paris 1900): Categorized database and solution tracking across modern mathematics.
+1. Grundlagen der Geometrie (1899): The axioms of Hilbert's 5 Axiom Groups in readable form (Incidence, Order/Betweenness, Congruence, Parallels, Continuity).
+2. Projective & Synthetic Theorems: Figures of Pasch's Axiom and Desargues's Theorem, constructed from computed intersections.
+3. Hilbert Space Engine: Vector operations in inner product spaces, numerical checks of the Cauchy-Schwarz inequality and the Parallelogram Law, and Gram-Schmidt orthonormalization.
+4. The 23 Mathematical Problems (Paris 1900): Statement, field, and current status of problems 1, 2, 8, and 10.
 5. Interactive Web Reader and print-ready document layout.
 
 ---
@@ -30,7 +30,7 @@ This repository provides an interactive mathematical suite implementing Hilbert'
 A Hilbert space $\mathcal{H}$ is an inner product space that is complete under the metric induced by its inner product:
 $$\langle x, y \rangle = \sum_{i=1}^\infty x_i y_i, \quad \|x\| = \sqrt{\langle x, x \rangle}$$
 
-### Fundamental Theorems Verified:
+### Fundamental Theorems, Checked Numerically for Given Vectors:
 * **Cauchy-Schwarz Inequality:**
   $$|\langle x, y \rangle| \le \|x\| \cdot \|y\|$$
 * **Parallelogram Law (Characterizing Hilbert Spaces among Banach Spaces):**
@@ -69,7 +69,7 @@ Open `http://localhost:8082` in any web browser.
 python3 -m hilbert.cli ortho
 ```
 
-### Display 23 Mathematical Problems
+### Display Highlights of the 23 Mathematical Problems
 ```bash
 python3 -m hilbert.cli problems
 ```
@@ -107,10 +107,10 @@ print(f"Orthogonal inner product: {ortho[0].inner_product(ortho[1]):.2e}")
 ## Verification & Integrity
 
 The test suite validates:
-* Exact satisfaction of the Cauchy-Schwarz inequality and Parallelogram Law.
+* The Cauchy-Schwarz inequality and Parallelogram Law, for small, ordinary, and large vectors.
 * Mutual orthogonality and unit normalization in Gram-Schmidt procedures.
-* Structural completeness of the 5 Axiom Groups and Hilbert Problems registry.
-* Vector diagram rendering and HTML book compilation.
+* The 5 Axiom Groups and the Hilbert Problems registry.
+* The geometry of the diagrams (the marked points lie on the lines they belong to) and HTML book compilation.
 
 Run verification:
 ```bash

@@ -1,4 +1,6 @@
+import itertools
 import unittest
+from xml.etree import ElementTree
 from cantor.set_theory import CantorPairing, CantorTernarySet, Diagonalization, PowerSetTheorem
 from cantor.visualizer import CantorVisualizer
 from cantor.book import CantorBookGenerator
@@ -57,6 +59,42 @@ class TestCantor(unittest.TestCase):
         html = gen.generate_html()
         self.assertIn("Georg Cantor", html)
         self.assertIn("Transfinite Set Theory", html)
+
+    def test_diagonalization_decimal(self):
+        seqs = ["5555", "0123", "9950", "1"]
+        witness = Diagonalization.diagonalize_decimal(seqs)
+        self.assertEqual(witness, "4545")
+        for i, s in enumerate(seqs):
+            self.assertNotEqual(witness[i], s.ljust(4, "0")[i])
+
+    def test_other_digits_are_refused(self):
+        for bad in ("0120", "0.10", "01 1", "\u0661"):
+            with self.assertRaises(ValueError):
+                Diagonalization.diagonalize_binary(["0101", bad])
+        for bad in ("0.12", "12a", "\u0661"):
+            with self.assertRaises(ValueError):
+                Diagonalization.diagonalize_decimal(["0123", bad])
+        with self.assertRaises(ValueError):
+            CantorTernarySet.generate_stages(-1)
+
+    def test_pairing_numbers_every_integer_once(self):
+        pairs = [CantorPairing.unpair(z) for z in range(500)]
+        self.assertEqual(len(set(pairs)), 500)
+        self.assertEqual([CantorPairing.pair(*p) for p in pairs], list(range(500)))
+        huge = (10**40, 3 * 10**39)
+        self.assertEqual(CantorPairing.unpair(CantorPairing.pair(*huge)), huge)
+
+    def test_power_set_theorem_for_every_mapping(self):
+        domain = ("a", "b", "c")
+        subsets = [{x for x, bit in zip(domain, bits) if bit} for bits in itertools.product((0, 1), repeat=3)]
+        for images in itertools.product(subsets, repeat=3):
+            mapping = dict(zip(domain, images))
+            self.assertNotIn(PowerSetTheorem.diagonal_witness(set(domain), mapping.__getitem__), images)
+
+    def test_figures_are_well_formed(self):
+        vis = CantorVisualizer()
+        ElementTree.fromstring(vis.render_diagonal_matrix_svg(["01", "10"], "11"))
+        ElementTree.fromstring(vis.render_cantor_set_svg(CantorTernarySet.generate_stages(5)))
 
 if __name__ == "__main__":
     unittest.main()

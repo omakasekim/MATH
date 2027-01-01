@@ -1,6 +1,6 @@
 import math
 from dataclasses import dataclass
-from typing import List, Optional, Tuple
+from typing import Iterator, List, Tuple
 
 C_LIGHT = 299792458.0  # Speed of light in m/s
 G_GRAV = 6.67430e-11   # Gravitational constant in m^3 / (kg * s^2)
@@ -100,35 +100,99 @@ class GeneralRelativityEngine:
         cls,
         a: float = 1.0,
         e: float = 0.5,
-        gr_perturbation_scale: float = 0.015, # Stable relativistic precession parameter
+        gr_perturbation_scale: float = 0.015,
         num_orbits: int = 3,
         steps_per_orbit: int = 720,
-    ) -> List[Tuple[float, float, float]]: # (phi, r, x, y)
+    ) -> List[Tuple[float, float, float, float]]:
         """
         Integrates the relativistic Binet orbit equation:
         d^2 u / dphi^2 + u = 1/p + 3 * (GM/c^2) * u^2
+        with the classical 4th-order Runge-Kutta method, starting at perihelion.
+
+        gr_perturbation_scale is GM/c^2 in the same unit of length as a; 0 gives the Kepler
+        ellipse. Returns the points (phi, r, x, y). Raises ValueError if the orbit is not
+        bound, or if the body falls into the central mass.
         """
-        p = a * (1.0 - e**2)
-        u = (1.0 + e) / p  # At perihelion phi=0, u is maximal
-        du = 0.0
-        dphi = (2.0 * math.pi) / steps_per_orbit
-        total_steps = num_orbits * steps_per_orbit
+        return [
+            (phi, 1.0 / u, math.cos(phi) / u, math.sin(phi) / u)
+            for phi, u, _ in cls._binet_steps(a, e, gr_perturbation_scale, num_orbits, steps_per_orbit)
+        ]
 
-        trajectory = []
-        phi = 0.0
+    @classmethod
+    def integrated_perihelion_advance(
+        cls,
+        a: float,
+        e: float,
+        gr_perturbation_scale: float,
+        num_orbits: int = 5,
+        steps_per_orbit: int = 3600,
+    ) -> float:
+        """
+        Perihelion advance per revolution in radians, measured on the integrated orbit as the
+        average angle between perihelia (where du/dphi falls through zero) minus 2 pi.
+        """
+        if e == 0.0:
+            raise ValueError("A circular orbit has no perihelion.")
+        if num_orbits < 1:
+            raise ValueError("At least one orbit is needed.")
+        # The advance adds to each revolution, so allow for two more than asked
+        found = 0
+        previous = None
+        for phi, u, du in cls._binet_steps(a, e, gr_perturbation_scale, 2 * num_orbits + 2, steps_per_orbit):
+            if previous is not None and previous[1] > 0.0 >= du:
+                found += 1
+                if found == num_orbits:
+                    # du/dphi is smooth: one Newton step from the nearer side hits the zero
+                    slope = (du - previous[1]) / (phi - previous[0])
+                    estimate = phi - du / slope
+                    return cls._refine_perihelion(
+                        a, e, gr_perturbation_scale, previous, estimate
+                    ) / num_orbits - 2.0 * math.pi
+            previous = (phi, du, u)
+        raise ValueError("The orbit does not return to perihelion.")
 
-        for _ in range(total_steps):
-            r = 1.0 / u if u > 1e-12 else 1e12
-            x = r * math.cos(phi)
-            y = r * math.sin(phi)
-            trajectory.append((phi, r, x, y))
+    @classmethod
+    def _refine_perihelion(
+        cls, a: float, e: float, scale: float, start: Tuple[float, float, float], estimate: float
+    ) -> float:
+        """Zero of du/dphi near estimate, integrating from start = (phi, du, u)."""
+        phi, du, u = start
+        for _ in range(4):
+            u, du = cls._rk4_step(u, du, estimate - phi, 1.0 / (a * (1.0 - e**2)), scale)
+            phi = estimate
+            estimate -= du / (1.0 / (a * (1.0 - e**2)) - u + 3.0 * scale * u**2)
+        return estimate
 
-            # Symplectic Velocity Verlet for Binet equation
-            d2u = (1.0 / p) - u + 3.0 * gr_perturbation_scale * (u**2)
-            du += 0.5 * d2u * dphi
-            u += du * dphi
-            d2u_new = (1.0 / p) - u + 3.0 * gr_perturbation_scale * (u**2)
-            du += 0.5 * d2u_new * dphi
-            phi += dphi
+    @staticmethod
+    def _rk4_step(u: float, du: float, h: float, inverse_p: float, scale: float) -> Tuple[float, float]:
+        def acceleration(value: float) -> float:
+            return inverse_p - value + 3.0 * scale * value**2
 
-        return trajectory
+        k1_u, k1_v = du, acceleration(u)
+        k2_u, k2_v = du + 0.5 * h * k1_v, acceleration(u + 0.5 * h * k1_u)
+        k3_u, k3_v = du + 0.5 * h * k2_v, acceleration(u + 0.5 * h * k2_u)
+        k4_u, k4_v = du + h * k3_v, acceleration(u + h * k3_u)
+        return (
+            u + h / 6.0 * (k1_u + 2.0 * k2_u + 2.0 * k3_u + k4_u),
+            du + h / 6.0 * (k1_v + 2.0 * k2_v + 2.0 * k3_v + k4_v),
+        )
+
+    @classmethod
+    def _binet_steps(
+        cls, a: float, e: float, scale: float, num_orbits: int, steps_per_orbit: int
+    ) -> Iterator[Tuple[float, float, float]]:
+        """Yields (phi, u, du/dphi) at num_orbits * steps_per_orbit equally spaced angles."""
+        if a <= 0.0 or not 0.0 <= e < 1.0:
+            raise ValueError("A bound orbit needs a > 0 and 0 <= e < 1.")
+        if scale < 0.0 or num_orbits < 0 or steps_per_orbit < 1:
+            raise ValueError("The scale, the number of orbits, and the steps per orbit must not be negative.")
+        inverse_p = 1.0 / (a * (1.0 - e**2))
+        u, du = (1.0 + e) * inverse_p, 0.0  # At perihelion phi=0, u is maximal
+        dphi = 2.0 * math.pi / steps_per_orbit
+        for step in range(num_orbits * steps_per_orbit):
+            if u <= 0.0:
+                raise ValueError("The body escapes: this orbit is not bound.")
+            if 2.0 * scale * u >= 1.0:
+                raise ValueError("The body falls inside the Schwarzschild radius: this orbit is not bound.")
+            yield step * dphi, u, du
+            u, du = cls._rk4_step(u, du, dphi, inverse_p, scale)

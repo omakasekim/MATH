@@ -7,7 +7,7 @@ Interactive Mathematical Proof Suite & Constructive Axiomatic Engine
 Euclid of Alexandria formulated the axiomatic foundation of deductive mathematics around 300 BCE in the thirteen books of the Elements (Στοιχεῖα). By commencing with an explicit collection of primitive definitions, unproven constructive postulates, and self-evident common notions, Euclid demonstrated that the entirety of planar geometry and classical arithmetic could be rigorously derived through finite sequences of deductive steps.
 
 This repository provides an interactive digital implementation of Euclid's Elements, featuring:
-1. Exact constructive geometry solver (compass-and-straightedge primitives, line-line and circle-circle intersection algorithms).
+1. Constructive geometry solver (compass-and-straightedge primitives, line-line and circle-circle intersection algorithms).
 2. Deductive step-by-step theorem demonstrator with geometric justifications citing specific postulates, common notions, and previously established propositions.
 3. High-precision vector diagram generator with chromatic styling inspired by Oliver Byrne's 1847 visual edition.
 4. Interactive web application featuring a real-time draggable geometry canvas and complete book reader.
@@ -139,10 +139,11 @@ html_document = generator.generate_html()
 ## Verification & Integrity
 
 The test suite validates:
-* Exact constructive intersection coordinates for intersecting and tangent circles.
+* Intersections of crossing, tangent, and separate circles and lines, at small and large scales.
+* The figures: the squares of Proposition I.47 are labeled as in the proof, and every figure fits its canvas.
 * Triangle and polygon area calculations using the shoelace algorithm.
-* Step sequence completeness and citation validity across all propositions.
-* SVG markup generation and canvas DOM integration.
+* Consecutive step numbers and a justification for every step of every proposition.
+* SVG and HTML generation.
 
 Run verification:
 ```bash

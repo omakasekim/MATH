@@ -1,6 +1,8 @@
 import math
 import unittest
+from xml.etree import ElementTree
 from heisenberg.matrix_mechanics import (
+    H_BAR,
     ComplexMatrix,
     QuantumHarmonicOscillator,
     UncertaintyPrinciple,
@@ -70,6 +72,62 @@ class TestHeisenberg(unittest.TestCase):
         html = gen.generate_html()
         self.assertIn("Werner Heisenberg", html)
         self.assertIn("Matrix Mechanics", html)
+
+    def test_states_that_reach_the_truncation_are_refused(self):
+        # |n> has sigma_X * sigma_P = (n + 1/2) hbar, but on the last level the matrices say less
+        for n in range(4):
+            state = [0j] * n + [1.0 + 0j] + [0j] * (4 - n)
+            qho = QuantumHarmonicOscillator(n_states=5)
+            self.assertAlmostEqual(UncertaintyPrinciple.verify_uncertainty(qho.X, qho.P, state)[1], n + 0.5)
+        for size in (1, 2, 5):
+            qho = QuantumHarmonicOscillator(n_states=size)
+            with self.assertRaises(ValueError):
+                UncertaintyPrinciple.verify_uncertainty(qho.X, qho.P, [0j] * (size - 1) + [1.0 + 0j])
+
+    def test_states_need_not_be_normalized(self):
+        qho = QuantumHarmonicOscillator(n_states=8)
+        state = [1.0 + 0j, 2j, 0.5 + 0j] + [0j] * 5
+        expected = UncertaintyPrinciple.verify_uncertainty(qho.X, qho.P, [c / math.sqrt(5.25) for c in state])
+        for factor in (0.01, 1.0, 100.0):
+            found = UncertaintyPrinciple.verify_uncertainty(qho.X, qho.P, [factor * c for c in state])
+            self.assertTrue(found[0])
+            self.assertAlmostEqual(found[1], expected[1])
+        with self.assertRaises(ValueError):
+            UncertaintyPrinciple.expectation_value(qho.X, [0j] * 8)
+        with self.assertRaises(ValueError):
+            UncertaintyPrinciple.expectation_value(qho.X, [1.0 + 0j] * 9)
+
+    def test_checks_work_in_si_units(self):
+        qho = QuantumHarmonicOscillator(n_states=4, m=9.1e-31, omega=1e16, hbar=H_BAR)
+        ground_state = [1.0 + 0j, 0j, 0j, 0j]
+        self.assertTrue(UncertaintyPrinciple.verify_uncertainty(qho.X, qho.P, ground_state, hbar=H_BAR)[0])
+        self.assertFalse(UncertaintyPrinciple.verify_uncertainty(qho.X, qho.P, ground_state, hbar=1.1 * H_BAR)[0])
+        self.assertTrue(qho.P.is_hermitian())
+        self.assertFalse(qho.P.scale(1j).is_hermitian())
+
+    def test_matrices_of_different_size_are_refused(self):
+        small, large = ComplexMatrix.identity(2), ComplexMatrix.identity(3)
+        for operation in (small.__add__, small.__sub__, small.__mul__, small.commutator):
+            with self.assertRaises(ValueError):
+                operation(large)
+        with self.assertRaises(ValueError):
+            ComplexMatrix(2, [[1j, 0j]])
+
+    def test_truncated_commutator_has_no_trace(self):
+        qho = QuantumHarmonicOscillator(n_states=6)
+        comm = qho.X.commutator(qho.P)
+        self.assertAlmostEqual(abs(comm.trace()), 0.0)
+        self.assertAlmostEqual(comm.data[5][5].imag, -5.0)
+
+    def test_heatmap_fits_its_canvas(self):
+        vis = HeisenbergVisualizer()
+        for size in (2, 5, 8, 12):
+            qho = QuantumHarmonicOscillator(n_states=size)
+            root = ElementTree.fromstring(vis.render_commutator_heatmap_svg(qho.X.commutator(qho.P)))
+            for cell in root.iter("{http://www.w3.org/2000/svg}rect"):
+                if cell.get("y"):
+                    self.assertLessEqual(float(cell.get("y")) + float(cell.get("height")), vis.height)
+        ElementTree.fromstring(vis.render_uncertainty_gaussian_svg())
 
 if __name__ == "__main__":
     unittest.main()

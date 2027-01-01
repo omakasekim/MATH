@@ -1,5 +1,6 @@
 import math
 import unittest
+from xml.etree import ElementTree
 from einstein.relativity import (
     C_LIGHT,
     G_GRAV,
@@ -63,6 +64,64 @@ class TestEinstein(unittest.TestCase):
         html = gen.generate_html()
         self.assertIn("Albert Einstein", html)
         self.assertIn("Schwarzschild Radius", html)
+
+    def test_integrated_orbit_gives_mercurys_precession(self):
+        a_merc, e_merc = 57.909e9, 0.20563
+        formula = GeneralRelativityEngine.perihelion_precession_per_revolution(M_SUN, a_merc, e_merc)
+        gm_over_c2 = GeneralRelativityEngine.schwarzschild_radius(M_SUN) / 2.0
+        integrated = GeneralRelativityEngine.integrated_perihelion_advance(a_merc, e_merc, gm_over_c2)
+        self.assertAlmostEqual(integrated / formula, 1.0, places=4)
+        # Without relativity the ellipse stands still
+        newtonian = GeneralRelativityEngine.integrated_perihelion_advance(a_merc, e_merc, 0.0)
+        self.assertLess(abs(newtonian), 1e-4 * formula)
+
+    def test_trajectory_is_as_precise_as_mercurys_precession(self):
+        # One revolution of Mercury's orbit: the error in phase must be far below the effect
+        a_merc, e_merc = 57.909e9, 0.20563
+        p = a_merc * (1.0 - e_merc**2)
+        points = GeneralRelativityEngine.integrate_relativistic_orbit(
+            a=a_merc, e=e_merc, gr_perturbation_scale=0.0, num_orbits=1,
+        )
+        self.assertEqual(len(points), 720)
+        for phi, r, x, y in points:
+            self.assertAlmostEqual(r * (1.0 + e_merc * math.cos(phi)) / p, 1.0, delta=2e-9)
+            self.assertAlmostEqual(math.hypot(x, y) / r, 1.0)
+
+    def test_large_orbit(self):
+        # Neptune is farther out than 10^12 m
+        points = GeneralRelativityEngine.integrate_relativistic_orbit(
+            a=4.5e12, e=0.01, gr_perturbation_scale=1477.0, num_orbits=1,
+        )
+        self.assertAlmostEqual(max(r for _, r, _, _ in points) / (4.5e12 * 1.01), 1.0, places=6)
+
+    def test_strong_field_precession_matches_the_exact_integral(self):
+        # u'' = 1/p - u + 3 s u^2 has the first integral u'^2 = f(u); integrate dphi = du / sqrt(f)
+        a, e, s = 1.0, 0.3, 0.015
+        inverse_p = 1.0 / (a * (1.0 - e**2))
+        u1 = (1.0 + e) * inverse_p
+        # f(u) = 2 s (u - u1)(u - u2)(u - u3)
+        total = 1.0 / (2.0 * s)
+        b, c = -(total - u1), inverse_p / s - u1 * (total - u1)
+        u2 = (-b - math.sqrt(b * b - 4.0 * c)) / 2.0
+        u3 = (-b + math.sqrt(b * b - 4.0 * c)) / 2.0
+        n = 2000
+        half = sum(
+            1.0 / math.sqrt(2.0 * s * (u3 - (u1 + u2) / 2.0 - (u1 - u2) / 2.0 * math.cos((k + 0.5) * math.pi / n)))
+            for k in range(n)
+        ) * math.pi / n
+        measured = GeneralRelativityEngine.integrated_perihelion_advance(a, e, s)
+        self.assertAlmostEqual(measured, 2.0 * half - 2.0 * math.pi, places=9)
+
+    def test_unbound_orbits_are_refused(self):
+        integrate = GeneralRelativityEngine.integrate_relativistic_orbit
+        for arguments in ({"e": 1.0}, {"e": -0.1}, {"a": 0.0}, {"gr_perturbation_scale": 0.2}):
+            with self.assertRaises(ValueError):
+                integrate(**arguments)
+
+    def test_figures_are_well_formed(self):
+        vis = RelativityVisualizer()
+        ElementTree.fromstring(vis.render_minkowski_diagram_svg())
+        ElementTree.fromstring(vis.render_precession_svg(GeneralRelativityEngine.integrate_relativistic_orbit()))
 
 if __name__ == "__main__":
     unittest.main()

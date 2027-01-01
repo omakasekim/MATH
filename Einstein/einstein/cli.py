@@ -1,8 +1,15 @@
 import argparse
-import sys
+import math
+import os
+import shutil
+import subprocess
+import tempfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import Optional
 from .book import EinsteinBookGenerator
 from .relativity import C_LIGHT, G_GRAV, M_SUN, FourVector, GeneralRelativityEngine, LorentzBoost, RelativisticDynamics
+
+ARCSEC_PER_RADIAN = 180.0 * 3600.0 / math.pi
 
 class EinsteinHTTPHandler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -45,59 +52,68 @@ def cmd_precession(args):
     a_merc = 57.909e9
     e_merc = 0.20563
     dphi_rad = GeneralRelativityEngine.perihelion_precession_per_revolution(M_SUN, a_merc, e_merc)
-    arcsec_rev = dphi_rad * (180.0 * 3600.0 / 3.141592653589793)
+    arcsec_rev = dphi_rad * ARCSEC_PER_RADIAN
     # Mercury has period ~87.97 days -> ~415.2 revolutions per century
-    arcsec_century = arcsec_rev * 415.20
+    revolutions = 415.20
+    # The same effect from the orbit equation itself, without the formula
+    gm_over_c2 = GeneralRelativityEngine.schwarzschild_radius(M_SUN) / 2.0
+    integrated = GeneralRelativityEngine.integrated_perihelion_advance(a_merc, e_merc, gm_over_c2)
 
     print("=== General Relativity: Mercury Perihelion Advance ===")
-    print(f"  Central Mass: Solar Mass (1.989e30 kg)")
+    print(f"  Central Mass: Solar Mass ({M_SUN:.4e} kg)")
     print(f"  Semi-major axis a: {a_merc/1e9:.2f} million km")
     print(f"  Orbital eccentricity e: {e_merc:.4f}")
     print(f"  Precession per revolution: {arcsec_rev:.6f} arcsec/rev")
-    print(f"  Precession per century:    {arcsec_century:.2f} arcsec/century (Observed GR excess: 43.1'')")
+    print(f"  Precession per century:    {arcsec_rev * revolutions:.2f} arcsec/century (Observed GR excess: 43.1'')")
+    print(f"  From the integrated orbit: {integrated * ARCSEC_PER_RADIAN * revolutions:.2f} arcsec/century")
+
+def _find_chrome() -> Optional[str]:
+    """Path of an installed Chrome or Chromium, or None."""
+    candidates = [
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        shutil.which("google-chrome"),
+        shutil.which("chromium"),
+        shutil.which("chromium-browser"),
+    ]
+    return next((path for path in candidates if path and os.path.exists(path)), None)
+
+def _print_pdf(chrome: str, content: str, out_file: str) -> bool:
+    """Print the HTML to a PDF with headless Chrome; False if Chrome could not do it."""
+    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as tmp:
+        tmp.write(content)
+    try:
+        subprocess.run(
+            [
+                chrome,
+                "--headless",
+                "--disable-gpu",
+                "--run-all-compositor-stages-before-draw",
+                f"--print-to-pdf={os.path.abspath(out_file)}",
+                tmp.name,
+            ],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120,
+        )
+        return os.path.exists(out_file)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    finally:
+        os.remove(tmp.name)
 
 def _export_output(content: str, out_file: str, label: str = "book"):
-    import os
-    import shutil
-    import subprocess
-    import tempfile
-
+    """Write the book as HTML, or as PDF when the file name ends in .pdf and Chrome is there."""
     if out_file.lower().endswith(".pdf"):
-        chrome_candidates = [
-            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-            "/Applications/Chromium.app/Contents/MacOS/Chromium",
-            shutil.which("google-chrome"),
-            shutil.which("chromium"),
-            shutil.which("chromium-browser"),
-        ]
-        chrome_bin = next((b for b in chrome_candidates if b and os.path.exists(b)), None)
-        if chrome_bin:
-            with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as tmp:
-                tmp.write(content)
-                tmp_path = tmp.name
-            try:
-                cmd = [
-                    chrome_bin,
-                    "--headless",
-                    "--disable-gpu",
-                    "--run-all-compositor-stages-before-draw",
-                    f"--print-to-pdf={out_file}",
-                    tmp_path,
-                ]
-                subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                size = os.path.getsize(out_file)
-                print(f"[OK] Exported interactive {label} to PDF: {out_file} ({size:,} bytes)")
-                return
-            finally:
-                if os.path.exists(tmp_path):
-                    os.remove(tmp_path)
-        else:
-            print("[INFO] Headless Chrome not found for direct PDF rasterization; exporting HTML publication instead.")
-            out_file = out_file[:-4] + ".html"
+        chrome = _find_chrome()
+        if chrome and _print_pdf(chrome, content, out_file):
+            print(f"[OK] Exported interactive {label} to PDF: {out_file} ({os.path.getsize(out_file):,} bytes)")
+            return
+        reason = "Chrome could not print the PDF" if chrome else "Chrome or Chromium not found"
+        out_file = out_file[:-4] + ".html"
+        print(f"[INFO] {reason}; exporting HTML instead.")
 
     with open(out_file, "w", encoding="utf-8") as f:
         f.write(content)
-    print(f"[OK] Exported interactive {label} to {out_file} ({len(content):,} bytes)")
+    print(f"[OK] Exported interactive {label} to {out_file} ({os.path.getsize(out_file):,} bytes)")
 
 def cmd_export(args):
     gen = EinsteinBookGenerator()
@@ -135,7 +151,10 @@ def main():
     p_exp.set_defaults(func=cmd_export)
 
     args = parser.parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except (OSError, OverflowError, ValueError) as error:
+        parser.exit(1, f"{parser.prog}: error: {error}\n")
 
 if __name__ == "__main__":
     main()

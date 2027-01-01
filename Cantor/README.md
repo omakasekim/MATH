@@ -25,14 +25,14 @@ $$w = \left\lfloor \frac{\sqrt{8z + 1} - 1}{2} \right\rfloor, \quad t = \frac{w(
 
 ### The Diagonal Argument
 Given an enumerable listing of infinite sequences $s_1, s_2, s_3, \dots \in \{0, 1\}^\mathbb{N}$:
-Cantor defines the sequence $d$ where $d_n = 1 - s_{n, n}$. Because $d$ differs from sequence $s_k$ at the $k$-th position for every $k \in \mathbb{N}$, $d$ cannot appear anywhere in the enumerated list. Hence, the continuum cannot be placed in one-to-one correspondence with natural numbers.
+Cantor defines the sequence $d$ where $d_n = 1 - s_{n, n}$. Because $d$ differs from sequence $s_k$ at the $k$-th position for every $k \in \mathbb{N}$, $d$ cannot appear anywhere in the enumerated list. For real numbers, `diagonalize_decimal` does the same with the digits 4 and 5, so that the two expansions of numbers such as $0.0999\dots = 0.1000\dots$ cause no gap. Hence, the continuum cannot be placed in one-to-one correspondence with natural numbers.
 
 ### The Cantor Ternary Set $\mathcal{C}$
 Starting from $C_0 = [0, 1]$, each stage removes the open middle third of every constituent interval:
 * Step $k$ contains $2^k$ closed intervals of length $3^{-k}$.
 * Total Lebesgue measure: $\lambda(C_k) = \left(\frac{2}{3}\right)^k \to 0$ as $k \to \infty$.
 * Hausdorff dimension: $\dim_H(\mathcal{C}) = \frac{\ln 2}{\ln 3} \approx 0.6309$.
-* Points in $\mathcal{C}$ correspond to ternary expansions containing only $0$ and $2$, establishing an injection to $\{0, 1\}^\mathbb{N}$ and proving $|\mathcal{C}| = \mathfrak{c}$.
+* Points in $\mathcal{C}$ correspond to ternary expansions containing only $0$ and $2$, establishing a bijection with $\{0, 1\}^\mathbb{N}$ and proving $|\mathcal{C}| = \mathfrak{c}$.
 
 ---
 
@@ -109,7 +109,7 @@ The test suite validates:
 * Exact roundtrip invertibility of Cantor's polynomial pairing bijection across integer grids.
 * Anti-diagonal divergence property ($d_i \ne s_{i, i}$).
 * Lebesgue measure decay of the Cantor ternary set matching $(2/3)^k$.
-* Diagonal witness construction for arbitrary power set mappings.
+* Diagonal witness construction for every mapping from a three-element set to its power set.
 
 Run verification:
 ```bash

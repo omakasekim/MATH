@@ -44,5 +44,25 @@ class TestMechanics(unittest.TestCase):
         for st in traj:
             self.assertAlmostEqual(st.r, 1.0, delta=0.01)
 
+    def test_conservation_as_stated_in_the_readme(self):
+        # e = 0.5, a = 1, one revolution
+        start = dict(x0=0.5, y0=0.0, vx0=0.0, vy0=math.sqrt(3.0), dt=0.002, steps=3142)
+        integrator = CentralForceIntegrator(mu=1.0, power_n=2.0)
+        for st in integrator.integrate_verlet(**start):
+            self.assertLess(abs(st.specific_energy() / -0.5 - 1.0), 1e-4)
+            self.assertLess(abs(st.specific_angular_momentum() / math.sqrt(0.75) - 1.0), 1e-12)
+        for st in integrator.integrate_rk4(**start):
+            ex, ey = st.eccentricity_vector()
+            self.assertAlmostEqual(ex, 0.5, places=8)
+            self.assertAlmostEqual(ey, 0.0, places=8)
+
+    def test_orbit_closes_after_the_period_of_keplers_third_law(self):
+        steps = 4000
+        traj = CentralForceIntegrator(mu=4.0).integrate_rk4(
+            x0=1.0, y0=0.0, vx0=0.0, vy0=math.sqrt(6.0), dt=2.0 * math.pi * math.sqrt(8.0 / 4.0) / steps, steps=steps,
+        )  # a = 2, e = 0.5
+        self.assertAlmostEqual(traj[-1].x, 1.0, places=7)
+        self.assertAlmostEqual(traj[-1].y, 0.0, places=7)
+
 if __name__ == "__main__":
     unittest.main()

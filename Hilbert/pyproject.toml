@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hilbert"
-version = "1.0.0"
-description = "David Hilbert: Grundlagen der Geometrie, Hilbert Space Spectral Theory, and 23 Problems"
+version = "1.0.1"
+description = "David Hilbert: Grundlagen der Geometrie, Hilbert space operations, and the 23 Problems"
 readme = "README.md"
 requires-python = ">=3.9"
 authors = [

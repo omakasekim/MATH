@@ -158,7 +158,7 @@ class HilbertBookGenerator:
         </section>
 
         <section id="hilbert-space">
-            <h2 class="section-title">Infinite-Dimensional Hilbert Space &amp; Spectral Theory</h2>
+            <h2 class="section-title">Infinite-Dimensional Hilbert Space</h2>
             <p>
                 A Hilbert space H is a real or complex inner product space that is complete with respect to the distance metric induced by the inner product:
             </p>
@@ -166,7 +166,7 @@ class HilbertBookGenerator:
                 $$\\langle x, y \\rangle = \\sum_{{n=1}}^\\infty x_n y_n, \\quad \\|x\\| = \\sqrt{{\\langle x, x \\rangle}}$$
             </div>
             <p>
-                Key theorems verified by the engine:
+                Key theorems that the engine checks numerically for given vectors:
             </p>
             <ul style="padding-left: 1.5rem; margin-top: 0.75rem;">
                 <li style="margin-bottom: 0.5rem;"><strong>Cauchy-Schwarz Inequality:</strong> $$|\\langle x, y \\rangle| \\le \\|x\\| \\cdot \\|y\\|$$</li>

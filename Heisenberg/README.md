@@ -13,11 +13,11 @@ Because the position operator $X$ and momentum operator $P$ do not commute, they
 $$\sigma_X \cdot \sigma_P \ge \frac{\hbar}{2}$$
 
 This repository provides an interactive digital implementation of Heisenberg's quantum mechanics:
-1. Exact complex matrix operator arithmetic with Hermitian transposition, trace calculation, inner products, and commutator brackets.
+1. Complex matrix operator arithmetic with Hermitian transposition, trace calculation, expectation values, and commutator brackets.
 2. Canonical commutation verification $[X, P] = i\hbar I$ in truncated Fock state representations.
 3. Quantum Harmonic Oscillator ladder operator algebra ($a$ and $a^\dagger$) yielding quantized stationary energy levels $E_n = (n + 1/2)\hbar\omega$ and non-vanishing zero-point vacuum energy.
-4. Robertson-Schrödinger uncertainty bounds for Gaussian wavepacket states.
-5. Interactive Web Reader and SVG phase-space visualizations.
+4. Standard deviations and the uncertainty bound $\sigma_X \sigma_P \ge \hbar/2$ for oscillator states, with a figure of a Gaussian wavepacket.
+5. Interactive Web Reader with SVG figures of the commutator and of the position and momentum distributions.
 
 ---
 
@@ -30,8 +30,9 @@ $$a = \begin{pmatrix} 0 & \sqrt{1} & 0 & 0 & \dots \\ 0 & 0 & \sqrt{2} & 0 & \do
 The dimensionless coordinate and momentum operators are:
 $$X = \sqrt{\frac{\hbar}{2m\omega}} (a + a^\dagger), \quad P = i \sqrt{\frac{\hbar m \omega}{2}} (a^\dagger - a)$$
 
-Evaluating the commutator on the interior subspace of dimension $N$:
-$$[X, P]_{jk} = (XP - PX)_{jk} = i\hbar \delta_{jk}$$
+With the lowest $N$ levels kept, the commutator is exact on all levels but the last:
+$$[X, P]_{jk} = (XP - PX)_{jk} = i\hbar \delta_{jk}, \quad j, k < N - 1$$
+The last diagonal entry is $-(N - 1) i\hbar$, because the trace of a commutator of finite matrices is zero. States must therefore leave the last level empty when the uncertainty relation is checked.
 
 ### The Harmonic Oscillator Hamiltonian
 The quantum Hamiltonian is constructed without arbitrary coordinate assumptions:
@@ -107,7 +108,6 @@ Heisenberg/
 │   └── cli.py                 # Command-line interface and HTTP server
 ├── tests/
 │   └── test_matrix_mechanics.py # Unit test suite verifying quantum operator algebra
-├── static/                    # Generated assets and diagrams
 ├── pyproject.toml             # Packaging configuration
 ├── LICENSE                    # MIT License (Jeong Hoon Kim)
 └── README.md                  # Theoretical documentation and usage guide
@@ -117,25 +117,10 @@ Heisenberg/
 
 ## Verification & Precision
 
-All numerical operations rely strictly on exact floating-point and complex arithmetic within Python's standard library. Ladder operator actions, Hermitian matrix properties, commutator invariance, and energy eigenvalue equations are verified by automated unit tests with rigorous tolerances:
+All numerical operations use Python's standard double-precision complex arithmetic. Ladder operator actions, Hermitian matrix properties, commutator invariance, and energy eigenvalue equations are verified by automated unit tests:
 
 ```bash
 python3 -m unittest discover tests -v
-```
-
-Expected output:
-```
-test_canonical_commutator (tests.test_matrix_mechanics.TestMatrixMechanics.test_canonical_commutator) ... ok
-test_gaussian_uncertainty (tests.test_matrix_mechanics.TestMatrixMechanics.test_gaussian_uncertainty) ... ok
-test_harmonic_oscillator_hamiltonian (tests.test_matrix_mechanics.TestMatrixMechanics.test_harmonic_oscillator_hamiltonian) ... ok
-test_hermitian_properties (tests.test_matrix_mechanics.TestMatrixMechanics.test_hermitian_properties) ... ok
-test_matrix_algebra (tests.test_matrix_mechanics.TestMatrixMechanics.test_matrix_algebra) ... ok
-test_svg_generation (tests.test_matrix_mechanics.TestMatrixMechanics.test_svg_generation) ... ok
-
-----------------------------------------------------------------------
-Ran 6 tests in 0.001s
-
-OK
 ```
 
 ---

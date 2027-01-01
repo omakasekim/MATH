@@ -30,10 +30,18 @@ class Diagonalization:
     Cantor's Diagonal Argument (1891).
     Given an arbitrary enumerable list of real numbers in (0, 1) represented as infinite digit expansions,
     constructs an anti-diagonal real number differing from every element in the list at index i.
+    Expansions may be finite: the missing digits count as 0.
     """
+    @staticmethod
+    def _check_digits(sequences: List[str], digits: str) -> None:
+        for number, seq in enumerate(sequences, start=1):
+            if any(ch not in digits for ch in seq):
+                raise ValueError(f"Sequence {number} ({seq!r}) may contain only the digits {digits[0]} to {digits[-1]}.")
+
     @staticmethod
     def diagonalize_binary(sequences: List[str]) -> str:
         """Constructs an anti-diagonal binary sequence differing from s_i at bit i."""
+        Diagonalization._check_digits(sequences, "01")
         anti_diag = []
         for i, seq in enumerate(sequences):
             bit = seq[i] if i < len(seq) else "0"
@@ -47,11 +55,12 @@ class Diagonalization:
         Constructs a decimal expansion differing from sequence i at position i.
         Avoids 0 and 9 to eliminate 0.999... = 1.0 representation ambiguities.
         """
+        Diagonalization._check_digits(sequences, "0123456789")
         anti_diag = []
         for i, seq in enumerate(sequences):
-            digit = int(seq[i]) if i < len(seq) and seq[i].isdigit() else 0
+            digit = seq[i] if i < len(seq) else "0"
             # If digit is 5, choose 4; otherwise choose 5
-            anti_diag.append("4" if digit == 5 else "5")
+            anti_diag.append("4" if digit == "5" else "5")
         return "".join(anti_diag)
 
 @dataclass(frozen=True)
@@ -80,8 +89,10 @@ class CantorTernarySet:
     """
     @classmethod
     def generate_stages(cls, depth: int = 5) -> List[List[Interval]]:
+        if depth < 0:
+            raise ValueError("The depth must be a non-negative integer.")
         stages: List[List[Interval]] = [[Interval(0.0, 1.0)]]
-        for d in range(1, depth + 1):
+        for _ in range(depth):
             prev = stages[-1]
             curr = []
             for interval in prev:

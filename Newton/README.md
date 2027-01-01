@@ -7,10 +7,10 @@ Interactive Mechanics, Central Forces, and Geometric Fluxions
 In 1687, Sir Isaac Newton published the Philosophiae Naturalis Principia Mathematica, establishing classical rational mechanics, the universal law of gravitation, and the mathematical framework of differential fluxions through the geometric method of prime and ultimate ratios. Rather than relying purely on algebraic calculus notation, Newton developed rigorous synthetic geometric proofs demonstrating that Kepler's empirical laws of planetary motion were necessary consequences of an inverse-square centripetal force directed toward a center of mass.
 
 This repository provides an interactive digital edition and numerical verification engine for the core mathematical physics of the Principia:
-1. Symplectic numerical integration (Velocity-Verlet) conserving energy, angular momentum, and the Laplace-Runge-Lenz vector over long integration horizons.
-2. Exact algorithmic reconstruction of Proposition 1 (Theorem 1): Kepler's Second Law derived via discrete impulse polygonal trajectories converging to continuous curves as time interval delta_t -> 0.
-3. Deduction of the Inverse-Square Law (Proposition 11) from Keplerian elliptical orbits.
-4. Publication-grade interactive web reader featuring real-time orbit controls, hodograph representations, and dynamic areal sweeps.
+1. Symplectic numerical integration (Velocity-Verlet), which keeps the energy error bounded and the angular momentum constant to rounding error over long integration horizons, plus a classical RK4 integrator. Both report the Laplace-Runge-Lenz vector.
+2. Algorithmic reconstruction of Proposition 1 (Theorem 1): Kepler's Second Law derived via discrete impulse polygonal trajectories converging to continuous curves as time interval delta_t -> 0.
+3. The step-by-step argument for the Inverse-Square Law (Proposition 11) from Keplerian elliptical orbits.
+4. Publication-grade interactive web reader featuring real-time orbit controls, the velocity vector, and dynamic areal sweeps.
 5. Print-ready layout engine for export to standard PDF and document formats.
 
 ---
@@ -46,7 +46,7 @@ Newton's deductive constructive steps:
 Given a body moving along an ellipse $r(\theta) = \frac{p}{1 + e \cos \theta}$ under a force directed toward focus $S$:
 Using Newton's geometric centripetal force measure (Proposition VI):
 $$F \propto \lim_{\Delta t \to 0} \frac{QR}{SP^2 \cdot QT^2}$$
-where $QR$ is the subtense parallel to radius $SP$ and $QT$ is perpendicular to tangent $PR$. Through the conic properties of conjugate diameters and latus rectum $L = \frac{2b^2}{a}$, Newton demonstrates that $\frac{QR}{QT^2} \to \frac{1}{L}$, proving that:
+where $QR$ is the subtense parallel to radius $SP$ and $QT$ is perpendicular to the radius $SP$. Through the conic properties of conjugate diameters and latus rectum $L = \frac{2b^2}{a}$, Newton demonstrates that $\frac{QR}{QT^2} \to \frac{1}{L}$, proving that:
 $$F(r) = \frac{\mu}{SP^2} = \frac{\mu}{r^2}$$
 
 ---
@@ -132,9 +132,10 @@ html_text = book_gen.generate_html()
 ## Verification & Integrity
 
 The test suite validates:
-* Symplectic Velocity-Verlet conservation of specific energy ($\Delta E / |E| < 10^{-4}$) and specific angular momentum ($\Delta h / h < 10^{-12}$).
-* Constant Laplace-Runge-Lenz vector orientation for closed orbits under inverse-square forces.
-* Machine-precision equality of discrete triangle areas ($\triangle SAB = \triangle SBC = \triangle SCD$) in Proposition 1.
+* Symplectic Velocity-Verlet conservation of specific energy ($|\Delta E / E| < 10^{-4}$) and specific angular momentum ($|\Delta h / h| < 10^{-12}$) for an orbit with $e = 0.5$ and $\Delta t = 0.002$.
+* Constant Laplace-Runge-Lenz vector for closed orbits under inverse-square forces (RK4).
+* Equality of the discrete triangle areas ($\triangle SAB = \triangle SBC = \triangle SCD$) in Proposition 1, for any number of steps.
+* The force measure $QR / QT^2 \to 1 / L$ of Proposition 11 on a numerical ellipse.
 * Vector diagram and HTML book generator integrity.
 
 Run verification:

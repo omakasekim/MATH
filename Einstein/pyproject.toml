@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "einstein"
-version = "1.0.0"
+version = "1.0.1"
 description = "Albert Einstein: Special and General Relativity, Geodesic Solver, and Spacetime Curvature"
 readme = "README.md"
 requires-python = ">=3.9"

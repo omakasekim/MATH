@@ -397,6 +397,7 @@ class PrincipiaBookGenerator:
                     vx = 0.0; vy = v0;
                     sectors = [];
                     simTime = 0.0;
+                    lastSectorTime = 0.0;
                 }});
             }}
 
@@ -458,9 +459,9 @@ class PrincipiaBookGenerator:
                     ctx.fill();
                 }}
 
-                // Orbit Trajectory
+                // Orbit Trajectory: ellipse with S at a focus
                 ctx.beginPath();
-                ctx.arc(cx - a * ecc, cy, a, 0, 2 * Math.PI);
+                ctx.ellipse(cx - a * ecc, cy, a, a * Math.sqrt(1.0 - ecc * ecc), 0, 0, 2 * Math.PI);
                 ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
                 ctx.lineWidth = 1.5;
                 ctx.stroke();

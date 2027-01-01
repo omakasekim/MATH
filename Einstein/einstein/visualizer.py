@@ -15,7 +15,7 @@ class RelativityVisualizer:
         svg = [
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.width} {self.height}" width="100%" height="{self.height}">',
             '<rect width="100%" height="100%" fill="#ffffff" rx="8" stroke="#e2e8f0" stroke-width="1"/>',
-            '<text x="20" y="30" font-family="sans-serif" font-weight="bold" font-size="15" fill="#0f172a">Minkowski Spacetime Diagram & Lorentz Boost (v/c = ' + f'{beta:.2f}' + ')</text>',
+            '<text x="20" y="30" font-family="sans-serif" font-weight="bold" font-size="15" fill="#0f172a">Minkowski Spacetime Diagram &amp; Lorentz Boost (v/c = ' + f'{beta:.2f}' + ')</text>',
             # Light Cone lines (ct = ± x)
             f'<line x1="{cx - scale}" y1="{cy + scale}" x2="{cx + scale}" y2="{cy - scale}" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="4,4"/>',
             f'<line x1="{cx - scale}" y1="{cy - scale}" x2="{cx + scale}" y2="{cy + scale}" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="4,4"/>',
@@ -36,7 +36,7 @@ class RelativityVisualizer:
         ]
         return "\n".join(svg)
 
-    def render_precession_svg(self, trajectory: List[Tuple[float, float, float]]) -> str:
+    def render_precession_svg(self, trajectory: List[Tuple[float, float, float, float]]) -> str:
         cx, cy = self.width / 2.0, self.height / 2.0
         scale = 90.0
 

@@ -2,6 +2,10 @@ import math
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
+# Circles and lines whose half chord is below 1e-6 of the radius count as tangent.
+# Rounding error in the intersection formulas is of that order.
+TANGENCY_TOLERANCE = 1e-12
+
 @dataclass(frozen=True)
 class Point:
     x: float
@@ -48,7 +52,7 @@ class Line:
         b = p2.x - p1.x
         c = p1.x * p2.y - p2.x * p1.y
         norm = math.hypot(a, b)
-        if norm < 1e-12:
+        if norm == 0.0:
             raise ValueError("Distinct points required to define a straight line.")
         return cls(a / norm, b / norm, c / norm)
 
@@ -67,27 +71,28 @@ class Circle:
 
     def intersect_circle(self, other: "Circle") -> List[Point]:
         """
-        Exact intersection of two circles (Compass-and-Straightedge operation).
+        Intersection of two circles (Compass-and-Straightedge operation).
         Used extensively in Euclid Book I (e.g. Proposition I.1).
+        Two points, one if the circles touch, none if they miss each other or are concentric.
         """
         d = self.center.distance_to(other.center)
-        if d > self.radius + other.radius + 1e-12 or d < abs(self.radius - other.radius) - 1e-12 or d < 1e-12:
+        slack = TANGENCY_TOLERANCE * max(self.radius, other.radius)
+        if d > self.radius + other.radius + slack or d < abs(self.radius - other.radius) - slack or d <= slack:
             return []  # No intersection or concentric
 
         # Distance along line of centers to radical axis
         a = (self.radius**2 - other.radius**2 + d**2) / (2.0 * d)
         h_sq = self.radius**2 - a**2
-        h = math.sqrt(max(0.0, h_sq))
-
         # Midpoint on radical axis
         dx = (other.center.x - self.center.x) / d
         dy = (other.center.y - self.center.y) / d
 
         p_base = Point(self.center.x + a * dx, self.center.y + a * dy)
 
-        if h < 1e-12:
+        if h_sq <= TANGENCY_TOLERANCE * min(self.radius, other.radius)**2:
             return [p_base]  # Tangent circles
 
+        h = math.sqrt(h_sq)
         # Perpendicular offsets
         p1 = Point(p_base.x + h * (-dy), p_base.y + h * dx)
         p2 = Point(p_base.x - h * (-dy), p_base.y - h * dx)
@@ -96,13 +101,13 @@ class Circle:
     def intersect_line(self, line: Line) -> List[Point]:
         # Distance from center to line: |a*cx + b*cy + c| / sqrt(a^2 + b^2)
         dist = line.a * self.center.x + line.b * self.center.y + line.c
-        if abs(dist) > self.radius + 1e-12:
+        if abs(dist) > self.radius * (1.0 + TANGENCY_TOLERANCE):
             return []
         # Projection of center onto line
         proj_x = self.center.x - line.a * dist
         proj_y = self.center.y - line.b * dist
         h_sq = self.radius**2 - dist**2
-        if h_sq <= 1e-12:
+        if h_sq <= TANGENCY_TOLERANCE * self.radius**2:
             return [Point(proj_x, proj_y)]
         h = math.sqrt(h_sq)
         # Tangent unit vector (-b, a)

@@ -120,7 +120,8 @@ class CantorBookGenerator:
                 $$d_n = 1 - s_{{n,n}}$$
             </div>
             <p>
-                Because $d$ differs from every listed sequence $s_i$ at index $i$, $d$ cannot belong to the enumeration, proving that no countable sequence can encompass all real numbers.
+                Because $d$ differs from every listed sequence $s_i$ at index $i$, $d$ cannot belong to the enumeration, proving that no countable sequence can encompass all infinite binary sequences.
+                For real numbers the same construction uses decimal digits other than 0 and 9, because some reals have two expansions ($0.0999\\dots = 0.1000\\dots$).
             </p>
             <div class="figure-box">
                 {diag_svg}

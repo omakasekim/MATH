@@ -1,4 +1,5 @@
 import math
+import sys
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
@@ -31,41 +32,58 @@ class HilbertVector:
         return sum(self.components[i] * other.components[i] for i in range(dim))
 
     def norm(self) -> float:
-        """Induced norm ||x|| = sqrt(<x, x>)."""
-        return math.sqrt(max(0.0, self.inner_product(self)))
+        """Induced norm ||x|| = sqrt(<x, x>), without overflow or underflow of the squares."""
+        return math.hypot(*self.components)
 
     def normalize(self) -> "HilbertVector":
         n = self.norm()
-        if n < 1e-14:
+        if n == 0.0:
             raise ValueError("Cannot normalize a zero vector.")
-        return self.scale(1.0 / n)
+        return HilbertVector([c / n for c in self.components])
 
 class HilbertSpaceEngine:
-    """Functional analysis operations in real Hilbert spaces."""
+    """Functional analysis operations in real Hilbert spaces.
+
+    The checks allow for floating-point rounding, which grows with the size of the vectors,
+    so every tolerance is relative to the quantities compared.
+    """
+    # A vector whose part orthogonal to the previous ones is smaller than this fraction of
+    # its length counts as linearly dependent on them.
+    DEPENDENCE_TOLERANCE = 1e-10
+
+    @staticmethod
+    def _rounding(x: HilbertVector, y: HilbertVector) -> float:
+        """Relative rounding error to allow in sums over the components of x and y."""
+        return 4.0 * (max(len(x), len(y)) + 4) * sys.float_info.epsilon
+
     @staticmethod
     def verify_cauchy_schwarz(x: HilbertVector, y: HilbertVector) -> Tuple[bool, float, float]:
         """Validates |<x, y>| <= ||x|| * ||y||."""
         ip = abs(x.inner_product(y))
         bound = x.norm() * y.norm()
-        return ip <= bound + 1e-12, ip, bound
+        return ip <= bound * (1.0 + HilbertSpaceEngine._rounding(x, y)), ip, bound
 
     @staticmethod
     def verify_parallelogram_law(x: HilbertVector, y: HilbertVector) -> Tuple[bool, float, float]:
         """Validates ||x + y||^2 + ||x - y||^2 = 2(||x||^2 + ||y||^2)."""
         lhs = (x + y).norm()**2 + (x - y).norm()**2
         rhs = 2.0 * (x.norm()**2 + y.norm()**2)
-        return abs(lhs - rhs) < 1e-10, lhs, rhs
+        return abs(lhs - rhs) <= rhs * HilbertSpaceEngine._rounding(x, y), lhs, rhs
 
     @staticmethod
     def gram_schmidt(vectors: List[HilbertVector]) -> List[HilbertVector]:
-        """Gram-Schmidt orthonormalization procedure."""
+        """Gram-Schmidt orthonormalization; linearly dependent vectors are left out.
+
+        Each vector is projected twice, which keeps the result orthogonal to rounding error
+        even for nearly dependent input.
+        """
         ortho: List[HilbertVector] = []
         for v in vectors:
             w = HilbertVector(v.components)
-            for u in ortho:
-                proj = u.scale(w.inner_product(u))
-                w = w - proj
-            if w.norm() > 1e-10:
+            for _ in range(2):
+                for u in ortho:
+                    w = w - u.scale(w.inner_product(u))
+            if w.norm() > HilbertSpaceEngine.DEPENDENCE_TOLERANCE * v.norm():
                 ortho.append(w.normalize())
         return ortho
 

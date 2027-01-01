@@ -1,6 +1,10 @@
 import argparse
-import sys
+import os
+import shutil
+import subprocess
+import tempfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import Optional
 from .book import CantorBookGenerator
 from .set_theory import CantorPairing, CantorTernarySet, Diagonalization, PowerSetTheorem
 
@@ -57,48 +61,53 @@ def cmd_cantor_set(args):
         m = CantorTernarySet.total_measure(intervals)
         print(f"  k={k}: {len(intervals):<4} intervals, Total Measure = {m:.6f} ((2/3)^{k} = {(2/3)**k:.6f})")
 
-def _export_output(content: str, out_file: str, label: str = "book"):
-    import os
-    import shutil
-    import subprocess
-    import tempfile
+def _find_chrome() -> Optional[str]:
+    """Path of an installed Chrome or Chromium, or None."""
+    candidates = [
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        shutil.which("google-chrome"),
+        shutil.which("chromium"),
+        shutil.which("chromium-browser"),
+    ]
+    return next((path for path in candidates if path and os.path.exists(path)), None)
 
+def _print_pdf(chrome: str, content: str, out_file: str) -> bool:
+    """Print the HTML to a PDF with headless Chrome; False if Chrome could not do it."""
+    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as tmp:
+        tmp.write(content)
+    try:
+        subprocess.run(
+            [
+                chrome,
+                "--headless",
+                "--disable-gpu",
+                "--run-all-compositor-stages-before-draw",
+                f"--print-to-pdf={os.path.abspath(out_file)}",
+                tmp.name,
+            ],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120,
+        )
+        return os.path.exists(out_file)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    finally:
+        os.remove(tmp.name)
+
+def _export_output(content: str, out_file: str, label: str = "book"):
+    """Write the book as HTML, or as PDF when the file name ends in .pdf and Chrome is there."""
     if out_file.lower().endswith(".pdf"):
-        chrome_candidates = [
-            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-            "/Applications/Chromium.app/Contents/MacOS/Chromium",
-            shutil.which("google-chrome"),
-            shutil.which("chromium"),
-            shutil.which("chromium-browser"),
-        ]
-        chrome_bin = next((b for b in chrome_candidates if b and os.path.exists(b)), None)
-        if chrome_bin:
-            with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as tmp:
-                tmp.write(content)
-                tmp_path = tmp.name
-            try:
-                cmd = [
-                    chrome_bin,
-                    "--headless",
-                    "--disable-gpu",
-                    "--run-all-compositor-stages-before-draw",
-                    f"--print-to-pdf={out_file}",
-                    tmp_path,
-                ]
-                subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                size = os.path.getsize(out_file)
-                print(f"[OK] Exported interactive {label} to PDF: {out_file} ({size:,} bytes)")
-                return
-            finally:
-                if os.path.exists(tmp_path):
-                    os.remove(tmp_path)
-        else:
-            print("[INFO] Headless Chrome not found for direct PDF rasterization; exporting HTML publication instead.")
-            out_file = out_file[:-4] + ".html"
+        chrome = _find_chrome()
+        if chrome and _print_pdf(chrome, content, out_file):
+            print(f"[OK] Exported interactive {label} to PDF: {out_file} ({os.path.getsize(out_file):,} bytes)")
+            return
+        reason = "Chrome could not print the PDF" if chrome else "Chrome or Chromium not found"
+        out_file = out_file[:-4] + ".html"
+        print(f"[INFO] {reason}; exporting HTML instead.")
 
     with open(out_file, "w", encoding="utf-8") as f:
         f.write(content)
-    print(f"[OK] Exported interactive {label} to {out_file} ({len(content):,} bytes)")
+    print(f"[OK] Exported interactive {label} to {out_file} ({os.path.getsize(out_file):,} bytes)")
 
 def cmd_export(args):
     gen = CantorBookGenerator()
@@ -139,7 +148,10 @@ def main():
     p_exp.set_defaults(func=cmd_export)
 
     args = parser.parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except (OSError, OverflowError, ValueError) as error:
+        parser.exit(1, f"{parser.prog}: error: {error}\n")
 
 if __name__ == "__main__":
     main()

@@ -10,9 +10,9 @@ class HeisenbergVisualizer:
 
     def render_commutator_heatmap_svg(self, comm_matrix: ComplexMatrix) -> str:
         size = min(comm_matrix.size, 8)
-        cell_size = 46
-        start_x = (self.width - size * cell_size) / 2.0
         start_y = 75
+        cell_size = min(46, (self.height - start_y - 15) // size)
+        start_x = (self.width - size * cell_size) / 2.0
 
         svg = [
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.width} {self.height}" width="100%" height="{self.height}">',
@@ -51,9 +51,9 @@ class HeisenbergVisualizer:
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.width} {self.height}" width="100%" height="{self.height}">',
             '<rect width="100%" height="100%" fill="#ffffff" rx="8" stroke="#e2e8f0" stroke-width="1"/>',
             '<text x="20" y="30" font-family="sans-serif" font-weight="bold" font-size="15" fill="#0f172a">Conjugate Position &amp; Momentum Wavepacket Distributions</text>',
-            '<text x="20" y="50" font-family="sans-serif" font-size="12" fill="#64748b">&Delta;x &middot; &Delta;p = ' + f'{sigma_x * sigma_p:.3f}' + ' &ge; &#8463;/2 = 0.500</text>',
+            '<text x="20" y="50" font-family="sans-serif" font-size="12" fill="#64748b">Δx · Δp = ' + f'{sigma_x * sigma_p:.3f}' + ' ≥ &#8463;/2 = 0.500</text>',
             # Position distribution
-            f'<text x="{cx1 - 60}" y="{cy - 120}" font-family="sans-serif" font-weight="bold" font-size="13" fill="#2563eb">Position |&psi;(x)|^2 (&sigma;_x = {sigma_x:.2f})</text>',
+            f'<text x="{cx1 - 60}" y="{cy - 134}" font-family="sans-serif" font-weight="bold" font-size="13" fill="#2563eb">Position |ψ(x)|^2 (σ_x = {sigma_x:.2f})</text>',
             f'<line x1="{cx1 - 120}" y1="{cy}" x2="{cx1 + 120}" y2="{cy}" stroke="#64748b" stroke-width="1.5"/>',
             f'<line x1="{cx1}" y1="{cy - 100}" x2="{cx1}" y2="{cy + 20}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,3"/>',
         ]
@@ -66,7 +66,7 @@ class HeisenbergVisualizer:
         svg.append(f'<polyline points="{" ".join(pts1)}" fill="none" stroke="#2563eb" stroke-width="2.5"/>')
 
         # Momentum distribution
-        svg.append(f'<text x="{cx2 - 60}" y="{cy - 120}" font-family="sans-serif" font-weight="bold" font-size="13" fill="#dc2626">Momentum |&phi;(p)|^2 (&sigma;_p = {sigma_p:.2f})</text>')
+        svg.append(f'<text x="{cx2 - 60}" y="{cy - 134}" font-family="sans-serif" font-weight="bold" font-size="13" fill="#dc2626">Momentum |φ(p)|^2 (σ_p = {sigma_p:.2f})</text>')
         svg.append(f'<line x1="{cx2 - 120}" y1="{cy}" x2="{cx2 + 120}" y2="{cy}" stroke="#64748b" stroke-width="1.5"/>')
         svg.append(f'<line x1="{cx2}" y1="{cy - 100}" x2="{cx2}" y2="{cy + 20}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,3"/>')
 

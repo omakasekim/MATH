@@ -43,5 +43,41 @@ class TestGeometry(unittest.TestCase):
         self.assertAlmostEqual(poly.area, 6.0)
         self.assertAlmostEqual(poly.perimeter, 12.0)
 
+    def test_circle_intersections_at_every_scale(self):
+        for unit in (1e-9, 1.0, 1e9):
+            left = Circle(Point(0.0, 0.0), unit)
+            crossing = left.intersect_circle(Circle(Point(unit, 0.0), unit))
+            self.assertEqual(len(crossing), 2, unit)
+            for p in crossing:
+                self.assertAlmostEqual(p.x / unit, 0.5)
+                self.assertAlmostEqual(abs(p.y) / unit, math.sqrt(0.75))
+            self.assertEqual(left.intersect_circle(Circle(Point(2.1 * unit, 0.0), unit)), [])
+            self.assertEqual(left.intersect_circle(Circle(Point(0.0, 0.0), 0.5 * unit)), [])
+
+            chord = left.intersect_line(Line(0.0, 1.0, -0.6 * unit))  # y = 0.6
+            self.assertEqual(len(chord), 2, unit)
+            for p in chord:
+                self.assertAlmostEqual(abs(p.x) / unit, 0.8)
+            self.assertEqual(left.intersect_line(Line(0.0, 1.0, -1.1 * unit)), [])
+
+    def test_touching_circles_and_lines_meet_in_one_point(self):
+        # Centers 0.1 * 3 apart in floating point: the sum of the radii is off by rounding
+        for unit in (1.0, 1000.0):
+            a = Circle(Point(0.0, 0.0), 0.1 * unit)
+            for other in (Circle(Point(0.18 * unit, 0.24 * unit), 0.2 * unit),  # outside
+                          Circle(Point(0.12 * unit, 0.16 * unit), 0.3 * unit)):  # inside
+                self.assertEqual(len(a.intersect_circle(other)), 1)
+            tangent = Line.from_points(Point(0.06 * unit, 0.08 * unit), Point(0.14 * unit, 0.02 * unit))
+            touching = a.intersect_line(tangent)
+            self.assertEqual(len(touching), 1)
+            self.assertAlmostEqual(touching[0].x / unit, 0.06)
+            self.assertAlmostEqual(touching[0].y / unit, 0.08)
+
+    def test_line_through_close_points(self):
+        line = Line.from_points(Point(0.0, 0.0), Point(1e-13, 1e-13))
+        self.assertAlmostEqual(line.a * 5.0 + line.b * 5.0 + line.c, 0.0)
+        with self.assertRaises(ValueError):
+            Line.from_points(Point(1.0, 1.0), Point(1.0, 1.0))
+
 if __name__ == "__main__":
     unittest.main()

@@ -34,16 +34,21 @@ def construct_proposition_1() -> Proposition:
     Proposition I.1:
     To construct an equilateral triangle on a given finite straight line.
     """
-    pA = Point(100.0, 200.0)
-    pB = Point(300.0, 200.0)
-    r = pA.distance_to(pB)  # 200.0
+    # AB = 150, so that both circles fit the figure
+    pA = Point(175.0, 220.0)
+    pB = Point(325.0, 220.0)
+    r = pA.distance_to(pB)
 
     cA = Circle(pA, r)
     cB = Circle(pB, r)
     intersections = cA.intersect_circle(cB)
     pC = min(intersections, key=lambda p: p.y)  # Upper intersection point
 
-    points = {"A": pA, "B": pB, "C": pC}
+    # D and E name the circles BCD and ACE in the proof
+    pD = Point(pA.x - r, pA.y)
+    pE = Point(pB.x + r, pB.y)
+
+    points = {"A": pA, "B": pB, "C": pC, "D": pD, "E": pE}
     segments = [
         ("A", "B", "#1f77b4"),  # Base line AB (Blue)
         ("A", "C", "#d62728"),  # Line AC (Red)
@@ -134,9 +139,9 @@ def construct_proposition_47() -> Proposition:
     pC = Point(290.0, 250.0)  # AC = 90
     # BC vector = (90, 120), length = 150
 
-    # Square on AB (left square ABGF)
-    pF = Point(80.0, 250.0)
-    pG = Point(80.0, 130.0)
+    # Square on AB (left square BAGF: F next to B, G next to A)
+    pF = Point(80.0, 130.0)
+    pG = Point(80.0, 250.0)
 
     # Square on AC (bottom square ACKH)
     pH = Point(200.0, 340.0)
@@ -162,14 +167,14 @@ def construct_proposition_47() -> Proposition:
     points = {
         "A": pA, "B": pB, "C": pC,
         "D": pD, "E": pE, "F": pF, "G": pG, "H": pH, "K": pK,
-        "L": pL if pL else Point(236.0, 178.0),
-        "M": pM if pM else Point(356.0, 88.0),
+        "L": pL,
+        "M": pM,
     }
 
     segments = [
         ("A", "B", "#111111"), ("B", "C", "#111111"), ("C", "A", "#111111"),
         # Square on AB
-        ("B", "G", "#e41a1c"), ("G", "F", "#e41a1c"), ("F", "A", "#e41a1c"),
+        ("B", "F", "#e41a1c"), ("F", "G", "#e41a1c"), ("G", "A", "#e41a1c"),
         # Square on AC
         ("A", "H", "#377eb8"), ("H", "K", "#377eb8"), ("K", "C", "#377eb8"),
         # Square on BC
@@ -181,7 +186,7 @@ def construct_proposition_47() -> Proposition:
 
     polygons = [
         (["A", "B", "C"], "rgba(0,0,0,0.08)"),
-        (["A", "B", "G", "F"], "rgba(228, 26, 28, 0.15)"),
+        (["A", "B", "F", "G"], "rgba(228, 26, 28, 0.15)"),
         (["A", "C", "K", "H"], "rgba(55, 126, 184, 0.15)"),
         (["B", "C", "E", "D"], "rgba(77, 175, 74, 0.15)"),
     ]

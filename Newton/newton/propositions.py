@@ -75,12 +75,15 @@ def compute_proposition_1_discrete_impulses(
     mu: float = 3000000.0,
     delta_t: float = 0.5,
     num_steps: int = 6,
-    origin_s: Tuple[float, float] = (300.0, 300.0),
+    origin_s: Tuple[float, float] = (200.0, 400.0),
 ) -> List[DiscreteImpulseStep]:
     """
     Constructs Newton's exact polygonal impulse sequence for Proposition 1.
     Shows that each triangle SAB, SBC, SCD... has identical area.
+    Returns num_steps points: A, B, C, ... (S is the center of force and is skipped).
     """
+    if num_steps < 2:
+        raise ValueError("num_steps must be at least 2 (the points A and B).")
     sx, sy = origin_s
     # Point A
     x_curr = sx + r0
@@ -116,10 +119,12 @@ def compute_proposition_1_discrete_impulses(
 
     curr_x, curr_y = x_b, y_b
     curr_vx, curr_vy = vx, vy
-    point_labels = ["C", "D", "E", "F", "G", "H", "I", "J"]
+    letters = [chr(code) for code in range(ord("A"), ord("Z") + 1) if chr(code) != "S"]
 
-    for i in range(min(num_steps - 2, len(point_labels))):
-        name = point_labels[i]
+    for i in range(num_steps - 2):
+        # After Z the letters start again as A1, B1, ...
+        lap, letter = divmod(i + 2, len(letters))
+        name = letters[letter] + (str(lap) if lap else "")
         # Inertial continuation point c: where it would have arrived in delta_t without impulse
         c_x = curr_x + curr_vx * delta_t
         c_y = curr_y + curr_vy * delta_t

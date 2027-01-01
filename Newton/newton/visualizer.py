@@ -10,7 +10,7 @@ class PrincipiaVisualizer:
         self.width = width
         self.height = height
 
-    def render_proposition_1_svg(self, steps: List[DiscreteImpulseStep], origin_s: Tuple[float, float] = (300.0, 300.0)) -> str:
+    def render_proposition_1_svg(self, steps: List[DiscreteImpulseStep], origin_s: Tuple[float, float] = (200.0, 400.0)) -> str:
         sx, sy = origin_s
         svg = [
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.width} {self.height}" '
@@ -78,7 +78,7 @@ class PrincipiaVisualizer:
         # Draw Center of Force S
         svg.append(
             f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="6" fill="#b91c1c" stroke="#ffffff" stroke-width="2"/>'
-            f'<text x="{sx + 10:.1f}" y="{sy + 5:.1f}" font-family="serif" font-weight="bold" font-size="16" fill="#b91c1c">S (Center of Force)</text>'
+            f'<text x="{sx - 20:.1f}" y="{sy + 26:.1f}" font-family="serif" font-weight="bold" font-size="16" fill="#b91c1c">S (Center of Force)</text>'
         )
 
         # Trajectory vertices and labels

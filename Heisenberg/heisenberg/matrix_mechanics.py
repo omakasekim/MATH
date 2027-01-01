@@ -1,4 +1,3 @@
-import cmath
 import math
 from typing import List, Optional, Tuple
 
@@ -7,6 +6,10 @@ H_BAR = 1.054571817e-34  # Reduced Planck constant in J*s
 class ComplexMatrix:
     """Zero-dependency pure Python square complex matrix engine."""
     def __init__(self, size: int, data: Optional[List[List[complex]]] = None):
+        if size < 1:
+            raise ValueError("A matrix needs at least one row.")
+        if data is not None and (len(data) != size or any(len(row) != size for row in data)):
+            raise ValueError(f"The data must have {size} rows of {size} entries.")
         self.size = size
         if data is None:
             self.data = [[0j for _ in range(size)] for _ in range(size)]
@@ -20,7 +23,12 @@ class ComplexMatrix:
             mat.data[i][i] = 1.0 + 0j
         return mat
 
+    def _check_size(self, other: "ComplexMatrix") -> None:
+        if self.size != other.size:
+            raise ValueError(f"The matrices differ in size: {self.size} and {other.size}.")
+
     def __add__(self, other: "ComplexMatrix") -> "ComplexMatrix":
+        self._check_size(other)
         res = ComplexMatrix(self.size)
         for i in range(self.size):
             for j in range(self.size):
@@ -28,6 +36,7 @@ class ComplexMatrix:
         return res
 
     def __sub__(self, other: "ComplexMatrix") -> "ComplexMatrix":
+        self._check_size(other)
         res = ComplexMatrix(self.size)
         for i in range(self.size):
             for j in range(self.size):
@@ -35,6 +44,7 @@ class ComplexMatrix:
         return res
 
     def __mul__(self, other: "ComplexMatrix") -> "ComplexMatrix":
+        self._check_size(other)
         res = ComplexMatrix(self.size)
         for i in range(self.size):
             for k in range(self.size):
@@ -64,6 +74,8 @@ class ComplexMatrix:
         return (self * other) - (other * self)
 
     def is_hermitian(self, tol: float = 1e-10) -> bool:
+        """Whether A equals its adjoint, up to tol times the largest entry."""
+        tol *= max(abs(entry) for row in self.data for entry in row)
         for i in range(self.size):
             for j in range(self.size):
                 if abs(self.data[i][j] - self.data[j][i].conjugate()) > tol:
@@ -77,6 +89,10 @@ class QuantumHarmonicOscillator:
     """
     Constructs Heisenberg's matrix mechanics operators for the Quantum Harmonic Oscillator
     using creation/annihilation ladder operators.
+
+    The matrices keep the n_states lowest levels. X, P and products of them are therefore
+    exact only on states that do not reach the highest level kept; on that level [X, P] is
+    -(n_states - 1) * i * hbar instead of i * hbar.
     """
     def __init__(self, n_states: int = 10, m: float = 1.0, omega: float = 1.0, hbar: float = 1.0):
         self.n = n_states
@@ -116,14 +132,19 @@ class UncertaintyPrinciple:
     """Evaluates state expectation values and standard deviation products sigma_X * sigma_P."""
     @staticmethod
     def expectation_value(operator: ComplexMatrix, state: List[complex]) -> float:
-        # <psi| A |psi>
+        """<psi|A|psi> / <psi|psi>, so the state need not be normalized."""
+        if len(state) != operator.size:
+            raise ValueError(f"The state has {len(state)} components, the operator needs {operator.size}.")
+        norm_sq = sum(abs(component)**2 for component in state)
+        if norm_sq == 0.0:
+            raise ValueError("The zero vector is not a state.")
         val = 0j
         for i in range(operator.size):
             row_sum = 0j
             for j in range(operator.size):
                 row_sum += operator.data[i][j] * state[j]
             val += state[i].conjugate() * row_sum
-        return val.real
+        return val.real / norm_sq
 
     @classmethod
     def standard_deviation(cls, operator: ComplexMatrix, state: List[complex]) -> float:
@@ -135,9 +156,17 @@ class UncertaintyPrinciple:
 
     @classmethod
     def verify_uncertainty(cls, x_op: ComplexMatrix, p_op: ComplexMatrix, state: List[complex], hbar: float = 1.0) -> Tuple[bool, float, float]:
-        """Validates sigma_X * sigma_P >= hbar / 2."""
+        """
+        Validates sigma_X * sigma_P >= hbar / 2.
+
+        The state must leave the highest level of the truncated matrices empty, because
+        sigma_X and sigma_P are wrong there. Use more levels if it does not.
+        """
+        largest = max((abs(component) for component in state), default=0.0)
+        if abs(state[-1] if state else 0.0) > 1e-9 * largest:
+            raise ValueError("The state reaches the highest level of the truncated matrices; use more levels.")
         sx = cls.standard_deviation(x_op, state)
         sp = cls.standard_deviation(p_op, state)
         product = sx * sp
         bound = hbar / 2.0
-        return product >= bound - 1e-10, product, bound
+        return product >= bound * (1.0 - 1e-9), product, bound

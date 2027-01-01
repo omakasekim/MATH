@@ -1,6 +1,11 @@
 import argparse
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import Optional
 from .book import PrincipiaBookGenerator
 from .mechanics import CentralForceIntegrator
 from .propositions import LAWS_OF_MOTION, get_principia_propositions
@@ -35,7 +40,9 @@ def cmd_orbit(args):
     integrator = CentralForceIntegrator(mu=1.0, power_n=2.0)
     # Set initial Keplerian periapsis conditions
     # For a = 1.0, e = args.eccentricity: r0 = a * (1 - e), v0 = sqrt(mu * (1 + e) / r0)
-    e = max(0.0, min(0.9, args.eccentricity))
+    e = args.eccentricity
+    if not 0.0 <= e <= 0.9:
+        raise ValueError(f"the eccentricity must be between 0.0 and 0.9, not {e}")
     a = 1.0
     r0 = a * (1.0 - e)
     v0 = (1.0 * (1.0 + e) / r0) ** 0.5
@@ -60,14 +67,12 @@ def cmd_orbit(args):
         emag = (ex**2 + ey**2) ** 0.5
         print(f"{i:<8} {st.t:<10.3f} {st.r:<12.4f} {st.v:<12.4f} {en:<14.6f} {ang:<12.6f} {emag:.6f}")
 
-    e_final = traj[-1].specific_energy()
-    h_final = traj[-1].specific_angular_momentum()
-    delta_e = abs(e_final - e0) / abs(e0)
-    delta_h = abs(h_final - h0) / abs(h0)
+    delta_e = max(abs(st.specific_energy() - e0) for st in traj) / abs(e0)
+    delta_h = max(abs(st.specific_angular_momentum() - h0) for st in traj) / abs(h0)
     print("-" * 88)
     print(f"Conservation Verification over {args.steps} steps:")
-    print(f"  * Relative Energy Variation dE/E:       {delta_e:.2e}")
-    print(f"  * Relative Angular Momentum Variation:  {delta_h:.2e}")
+    print(f"  * Largest Relative Energy Variation dE/E:       {delta_e:.2e}")
+    print(f"  * Largest Relative Angular Momentum Variation:  {delta_h:.2e}")
 
 def cmd_prove(args):
     props = get_principia_propositions()
@@ -89,48 +94,53 @@ def cmd_prove(args):
     print("-" * 88)
     print(f"Conclusion: {prop.qed_conclusion}\n")
 
-def _export_output(content: str, out_file: str, label: str = "book"):
-    import os
-    import shutil
-    import subprocess
-    import tempfile
+def _find_chrome() -> Optional[str]:
+    """Path of an installed Chrome or Chromium, or None."""
+    candidates = [
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        shutil.which("google-chrome"),
+        shutil.which("chromium"),
+        shutil.which("chromium-browser"),
+    ]
+    return next((path for path in candidates if path and os.path.exists(path)), None)
 
+def _print_pdf(chrome: str, content: str, out_file: str) -> bool:
+    """Print the HTML to a PDF with headless Chrome; False if Chrome could not do it."""
+    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as tmp:
+        tmp.write(content)
+    try:
+        subprocess.run(
+            [
+                chrome,
+                "--headless",
+                "--disable-gpu",
+                "--run-all-compositor-stages-before-draw",
+                f"--print-to-pdf={os.path.abspath(out_file)}",
+                tmp.name,
+            ],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120,
+        )
+        return os.path.exists(out_file)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    finally:
+        os.remove(tmp.name)
+
+def _export_output(content: str, out_file: str, label: str = "book"):
+    """Write the book as HTML, or as PDF when the file name ends in .pdf and Chrome is there."""
     if out_file.lower().endswith(".pdf"):
-        chrome_candidates = [
-            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-            "/Applications/Chromium.app/Contents/MacOS/Chromium",
-            shutil.which("google-chrome"),
-            shutil.which("chromium"),
-            shutil.which("chromium-browser"),
-        ]
-        chrome_bin = next((b for b in chrome_candidates if b and os.path.exists(b)), None)
-        if chrome_bin:
-            with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as tmp:
-                tmp.write(content)
-                tmp_path = tmp.name
-            try:
-                cmd = [
-                    chrome_bin,
-                    "--headless",
-                    "--disable-gpu",
-                    "--run-all-compositor-stages-before-draw",
-                    f"--print-to-pdf={out_file}",
-                    tmp_path,
-                ]
-                subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                size = os.path.getsize(out_file)
-                print(f"[OK] Exported interactive {label} to PDF: {out_file} ({size:,} bytes)")
-                return
-            finally:
-                if os.path.exists(tmp_path):
-                    os.remove(tmp_path)
-        else:
-            print("[INFO] Headless Chrome not found for direct PDF rasterization; exporting HTML publication instead.")
-            out_file = out_file[:-4] + ".html"
+        chrome = _find_chrome()
+        if chrome and _print_pdf(chrome, content, out_file):
+            print(f"[OK] Exported interactive {label} to PDF: {out_file} ({os.path.getsize(out_file):,} bytes)")
+            return
+        reason = "Chrome could not print the PDF" if chrome else "Chrome or Chromium not found"
+        out_file = out_file[:-4] + ".html"
+        print(f"[INFO] {reason}; exporting HTML instead.")
 
     with open(out_file, "w", encoding="utf-8") as f:
         f.write(content)
-    print(f"[OK] Exported interactive {label} to: {out_file} ({len(content):,} bytes)")
+    print(f"[OK] Exported interactive {label} to {out_file} ({os.path.getsize(out_file):,} bytes)")
 
 def cmd_export(args):
     generator = PrincipiaBookGenerator()
@@ -182,7 +192,10 @@ def main():
     p_list.set_defaults(func=cmd_list)
 
     args = parser.parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except (OSError, OverflowError, ValueError) as error:
+        parser.exit(1, f"{parser.prog}: error: {error}\n")
 
 if __name__ == "__main__":
     main()
